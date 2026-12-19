@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chrystian — Sites e agendamento para negócios locais | Mutuípe/BA</title>
+<meta name="description" content="Sites profissionais e sistema de agendamento com painel para barbearias, clínicas, salões e negócios locais de Mutuípe/BA. Cliente agenda pelo site, você vê tudo organizado.">
+<!--
+  ============================================================
+  ATENÇÃO, CHRYSTIAN: TROCAR O WHATSAPP PLACEHOLDER!
+  Procure por 5575988314512 neste arquivo (são vários botões)
+  e substitua pelo seu número real, no formato DDI+DDD+número,
+  só dígitos. Exemplo: 5575988887777
+  Faça isso ANTES de divulgar o link da vitrine.
+  ============================================================
+-->
+<style>
+  :root{
+    --bg:#0b1220; --bg2:#101a2e; --card:#16223a; --card2:#1b2a47;
+    --text:#f3f6fc; --muted:#a7b4cc; --accent:#f5b83d; --accent2:#25d366;
+    --line:rgba(255,255,255,.09); --radius:18px;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg); color:var(--text); line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:inherit}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+  section{padding:56px 0}
+  h2{font-size:clamp(1.55rem,4.5vw,2.2rem);line-height:1.2;margin-bottom:10px}
+  .sub{color:var(--muted);max-width:640px;margin-bottom:30px}
+  .tag{
+    display:inline-block;font-size:.78rem;font-weight:700;letter-spacing:.12em;
+    text-transform:uppercase;color:var(--accent);margin-bottom:12px;
+  }
+
+  /* topo */
+  header{
+    position:sticky;top:0;z-index:50;
+    background:rgba(11,18,32,.88);backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--line);
+  }
+  .nav{display:flex;align-items:center;justify-content:space-between;padding:14px 0;gap:12px}
+  .logo{font-weight:800;font-size:1.15rem;text-decoration:none}
+  .logo span{color:var(--accent)}
+  .nav-links{display:none;gap:26px}
+  .nav-links a{color:var(--muted);text-decoration:none;font-size:.95rem}
+  .nav-links a:hover{color:var(--text)}
+  @media(min-width:720px){.nav-links{display:flex}}
+
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:9px;
+    padding:14px 24px;border-radius:999px;font-weight:700;font-size:1rem;
+    text-decoration:none;border:0;cursor:pointer;transition:transform .15s,box-shadow .15s;
+  }
+  .btn:hover{transform:translateY(-2px)}
+  .btn-whats{background:var(--accent2);color:#06280f;box-shadow:0 8px 24px rgba(37,211,102,.28)}
+  .btn-gold{background:var(--accent);color:#2a1c00;box-shadow:0 8px 24px rgba(245,184,61,.25)}
+  .btn-ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+  .btn-sm{padding:10px 18px;font-size:.92rem}
+  .btn svg{width:20px;height:20px;flex:none}
+
+  /* hero */
+  .hero{
+    padding:64px 0 56px;position:relative;overflow:hidden;
+    background:
+      radial-gradient(560px 320px at 85% -60px, rgba(245,184,61,.20), transparent 65%),
+      radial-gradient(640px 380px at -10% 110%, rgba(37,211,102,.14), transparent 65%),
+      linear-gradient(180deg,var(--bg2),var(--bg));
+  }
+  .hero h1{font-size:clamp(2rem,6.5vw,3.4rem);line-height:1.12;max-width:760px}
+  .hero h1 em{font-style:normal;color:var(--accent)}
+  .hero p.lead{color:var(--muted);font-size:clamp(1.02rem,2.6vw,1.2rem);max-width:640px;margin:18px 0 30px}
+  .hero-ctas{display:flex;flex-wrap:wrap;gap:14px}
+  .hero-points{display:flex;flex-wrap:wrap;gap:10px 26px;margin-top:34px;color:var(--muted);font-size:.95rem}
+  .hero-points li{list-style:none;display:flex;gap:8px;align-items:center}
+  .check{color:var(--accent2);font-weight:800}
+
+  /* cards */
+  .grid{display:grid;gap:18px}
+  @media(min-width:720px){.grid-3{grid-template-columns:repeat(3,1fr)}.grid-2{grid-template-columns:repeat(2,1fr)}}
+  .card{
+    background:linear-gradient(180deg,var(--card2),var(--card));
+    border:1px solid var(--line);border-radius:var(--radius);padding:26px;
+    display:flex;flex-direction:column;gap:12px;
+  }
+  .card .icon{
+    width:52px;height:52px;border-radius:14px;display:grid;place-items:center;
+    background:rgba(245,184,61,.14);color:var(--accent);
+  }
+  .card .icon svg{width:27px;height:27px}
+  .card h3{font-size:1.18rem}
+  .card p{color:var(--muted);font-size:.97rem;flex:1}
+  .card a.card-link{color:var(--accent);font-weight:700;text-decoration:none}
+  .card a.card-link:hover{text-decoration:underline}
+
+  /* preços */
+  .price-card{position:relative}
+  .price-card.featured{border-color:rgba(245,184,61,.55);box-shadow:0 16px 44px rgba(0,0,0,.35)}
+  .badge{
+    position:absolute;top:-13px;left:24px;background:var(--accent);color:#2a1c00;
+    font-size:.75rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;
+    padding:5px 12px;border-radius:999px;
+  }
+  .price{font-size:2.15rem;font-weight:800;line-height:1.1}
+  .price small{font-size:.95rem;color:var(--muted);font-weight:600}
+  .price-note{color:var(--muted);font-size:.92rem}
+  .features{list-style:none;display:grid;gap:9px;margin:6px 0 8px}
+  .features li{display:flex;gap:10px;color:#dbe4f5;font-size:.97rem}
+  .fineprint{color:var(--muted);font-size:.88rem;margin-top:18px;max-width:760px}
+
+  /* como funciona */
+  .steps{display:grid;gap:18px;counter-reset:step}
+  @media(min-width:720px){.steps{grid-template-columns:repeat(3,1fr)}}
+  .step{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:24px}
+  .step::before{
+    counter-increment:step;content:counter(step);
+    display:grid;place-items:center;width:38px;height:38px;border-radius:50%;
+    background:var(--accent);color:#2a1c00;font-weight:800;margin-bottom:14px;
+  }
+  .step h3{margin-bottom:8px;font-size:1.05rem}
+  .step p{color:var(--muted);font-size:.96rem}
+
+  /* sobre */
+  .about{background:linear-gradient(180deg,var(--bg),var(--bg2))}
+  .about p{color:var(--muted);max-width:720px;margin-bottom:14px}
+  .about strong{color:var(--text)}
+
+  /* faq */
+  details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:12px}
+  summary{cursor:pointer;font-weight:700}
+  details p{color:var(--muted);margin-top:10px;font-size:.97rem}
+
+  footer{border-top:1px solid var(--line);padding:34px 0 96px;color:var(--muted);font-size:.92rem}
+  footer .wrap{display:flex;flex-wrap:wrap;gap:10px 28px;justify-content:space-between}
+
+  /* botão flutuante */
+  .float-whats{
+    position:fixed;right:18px;bottom:18px;z-index:60;
+    width:60px;height:60px;border-radius:50%;background:var(--accent2);
+    display:grid;place-items:center;box-shadow:0 12px 30px rgba(0,0,0,.45);
+  }
+  .float-whats svg{width:30px;height:30px;fill:#06280f}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap nav">
+    <a class="logo" href="./">Chrystian<span>.</span></a>
+    <nav class="nav-links">
+      <a href="#prototipos">Protótipos</a>
+      <a href="#servicos">Serviços e preços</a>
+      <a href="#como-funciona">Como funciona</a>
+      <a href="#sobre">Sobre</a>
+    </nav>
+    <!-- TROCAR 5575988314512 pelo WhatsApp real do Chrystian -->
+    <a class="btn btn-whats btn-sm" href="https://wa.me/5575988314512?text=Ol%C3%A1%2C%20Chrystian!%20Vi%20sua%20vitrine%20e%20quero%20saber%20mais%20sobre%20um%20site%20para%20meu%20neg%C3%B3cio." target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5.1-1.3A10 10 0 1 0 12 2Zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.3 1.5 2.6 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.2Z"/></svg>
+      Falar no WhatsApp
+    </a>
+  </div>
+</header>
+
+<main>
+  <!-- HERO -->
+  <div class="hero">
+    <div class="wrap">
+      <span class="tag">Mutuípe/BA · Sites para negócios locais</span>
+      <h1>Seu cliente agenda pelo site. Você vê <em>tudo organizado</em> no painel.</h1>
+      <p class="lead">Sou o Chrystian, estudante de Análise e Desenvolvimento de Sistemas aqui de Mutuípe. Crio sites profissionais e sistemas de agendamento para barbearias, clínicas, salões e negócios locais — sem complicação e com suporte de quem mora na cidade.</p>
+      <div class="hero-ctas">
+        <a class="btn btn-gold" href="#prototipos">Ver os protótipos</a>
+        <!-- TROCAR 5575988314512 pelo WhatsApp real do Chrystian -->
+        <a class="btn btn-ghost" href="https://wa.me/5575988314512?text=Ol%C3%A1%2C%20Chrystian!%20Quero%20um%20or%C3%A7amento%20de%20site%20para%20meu%20neg%C3%B3cio." target="_blank" rel="noopener">Pedir orçamento</a>
+      </div>
+      <ul class="hero-points">
+        <li><span class="check">✓</span> Funciona no celular do cliente</li>
+        <li><span class="check">✓</span> Agenda separada por profissional</li>
+        <li><span class="check">✓</span> Domínio no nome do seu negócio</li>
+        <li><span class="check">✓</span> Metade só na entrega</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- PROTÓTIPOS -->
+  <section id="prototipos">
+    <div class="wrap">
+      <span class="tag">Teste agora</span>
+      <h2>Protótipos funcionando</h2>
+      <p class="sub">Não é só promessa: abre aí no seu celular e testa como se fosse o cliente — e depois como se fosse o dono do negócio.</p>
+      <div class="grid grid-3">
+        <article class="card">
+          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></div>
+          <h3>Agenda de barbearia</h3>
+          <p>O cliente escolhe o serviço, o barbeiro dele, o dia e só vê horário livre. No painel, o dono vê tudo organizado por dia e horário.</p>
+          <a class="card-link" href="agenda/">Testar a agenda →</a>
+        </article>
+        <article class="card">
+          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.1 7.9 20 20M8.1 16.1 20 4"/></svg></div>
+          <h3>Site de barbearia</h3>
+          <p>Modelo de página profissional: serviços com preços, horários, endereço e botão direto para agendar no WhatsApp.</p>
+          <a class="card-link" href="barbearia/">Ver o modelo →</a>
+        </article>
+        <article class="card">
+          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.6-9.3-9A5.4 5.4 0 0 1 12 6.5 5.4 5.4 0 0 1 21.3 12C19 16.4 12 21 12 21Z"/><path d="M4 12h4l2-3 3 6 2-3h5"/></svg></div>
+          <h3>Site de clínica</h3>
+          <p>Modelo para clínica odontológica e de saúde: especialidades, diferenciais, perguntas frequentes e agendamento pelo WhatsApp.</p>
+          <a class="card-link" href="clinica/">Ver o modelo →</a>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- SERVIÇOS E PREÇOS -->
+  <section id="servicos">
+    <div class="wrap">
+      <span class="tag">Serviços e preços</span>
+      <h2>Dois jeitos de começar</h2>
+      <p class="sub">Preço fechado, sem surpresa: metade para começar, metade só quando estiver no ar.</p>
+      <div class="grid grid-2">
+        <article class="card price-card">
+          <h3>Essencial</h3>
+          <div class="price">R$ 500</div>
+          <p class="price-note">R$ 250 de entrada + R$ 250 na entrega · pronto em até 3 dias úteis</p>
+          <ul class="features">
+            <li><span class="check">✓</span> Página profissional do seu negócio</li>
+            <li><span class="check">✓</span> Serviços, preços, horários e endereço</li>
+            <li><span class="check">✓</span> Botão direto para o seu WhatsApp</li>
+            <li><span class="check">✓</span> Link para colocar na bio do Instagram e no Google</li>
+            <li><span class="check">✓</span> 2 rodadas de ajuste</li>
+          </ul>
+          <!-- TROCAR 5575988314512 pelo WhatsApp real do Chrystian -->
+          <a class="btn btn-ghost" href="https://wa.me/5575988314512?text=Ol%C3%A1%2C%20Chrystian!%20Tenho%20interesse%20no%20site%20Essencial%20de%20R%24%20500." target="_blank" rel="noopener">Quero o Essencial</a>
+        </article>
+        <article class="card price-card featured">
+          <span class="badge">Mais completo</span>
+          <h3>Completo com agenda</h3>
+          <div class="price">R$ 700 <small>de implantação</small></div>
+          <p class="price-note">+ R$ 70/mês · R$ 350 de entrada + R$ 350 na entrega</p>
+          <ul class="features">
+            <li><span class="check">✓</span> Tudo do Essencial</li>
+            <li><span class="check">✓</span> Cliente agenda serviço, dia e horário pelo site</li>
+            <li><span class="check">✓</span> Agenda separada para cada profissional (até 3)</li>
+            <li><span class="check">✓</span> Painel do dono com tudo organizado</li>
+            <li><span class="check">✓</span> Horário ocupado some automaticamente</li>
+            <li><span class="check">✓</span> Implantação, configuração e treinamento inclusos</li>
+            <li><span class="check">✓</span> Suporte e ajustes na mensalidade</li>
+          </ul>
+          <!-- TROCAR 5575988314512 pelo WhatsApp real do Chrystian -->
+          <a class="btn btn-gold" href="https://wa.me/5575988314512?text=Ol%C3%A1%2C%20Chrystian!%20Tenho%20interesse%20no%20Completo%20com%20agenda%20(R%24%20700%20%2B%20R%24%2070%2Fm%C3%AAs)." target="_blank" rel="noopener">Quero o Completo</a>
+        </article>
+      </div>
+      <p class="fineprint">O endereço do site (domínio .com.br) fica registrado no nome do dono do negócio — o primeiro ano já vai incluso na implantação e a renovação é de R$ 40 por ano, direto no Registro.br. Se um dia você parar comigo, o endereço continua sendo seu. Profissional extra na agenda: +R$ 15/mês.</p>
+    </div>
+  </section>
+
+  <!-- COMO FUNCIONA -->
+  <section id="como-funciona">
+    <div class="wrap">
+      <span class="tag">Como funciona</span>
+      <h2>Do primeiro contato ao site no ar</h2>
+      <p class="sub">Você não precisa entender de tecnologia. Eu monto, configuro e te ensino a usar.</p>
+      <div class="steps">
+        <div class="step">
+          <h3>Você me chama no WhatsApp</h3>
+          <p>Me conta do seu negócio e eu te mostro uma prévia de como ficaria a sua página, sem compromisso.</p>
+        </div>
+        <div class="step">
+          <h3>Eu monto e configuro tudo</h3>
+          <p>Serviços, preços, profissionais, horários e o endereço do site no nome do seu negócio.</p>
+        </div>
+        <div class="step">
+          <h3>Você coloca o link na bio</h3>
+          <p>Cliente clica, agenda sozinho e cai no seu painel organizado. O WhatsApp vira só o aviso.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SOBRE -->
+  <section id="sobre" class="about">
+    <div class="wrap">
+      <span class="tag">Sobre</span>
+      <h2>Quem faz é daqui</h2>
+      <p>Sou o <strong>Chrystian</strong>, moro em <strong>Mutuípe/BA</strong> e estudo <strong>Análise e Desenvolvimento de Sistemas</strong>. Comecei a criar sites e sistemas de agendamento para negócios locais porque vi muita barbearia, clínica e salão perdendo cliente na bagunça do WhatsApp: horário marcado por cima do outro, preço que ninguém acha, agenda no caderno.</p>
+      <p>Aqui você fala direto com quem fez o sistema — sem call center, sem robô. Se der algum problema, é só me chamar.</p>
+      <!-- TROCAR 5575988314512 pelo WhatsApp real do Chrystian -->
+      <a class="btn btn-whats" href="https://wa.me/5575988314512?text=Ol%C3%A1%2C%20Chrystian!%20Vi%20sua%20vitrine%20e%20quero%20conversar%20sobre%20um%20site." target="_blank" rel="noopener">Conversar comigo</a>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section id="faq">
+    <div class="wrap">
+      <span class="tag">Dúvidas frequentes</span>
+      <h2>Perguntas de quem tá começando</h2>
+      <p class="sub">Se a sua dúvida não estiver aqui, me chama no WhatsApp.</p>
+      <details>
+        <summary>Preciso entender de tecnologia para usar?</summary>
+        <p>Não. No plano Completo eu configuro tudo e te ensino a usar o painel, que é bem simples: você abre e vê quem tá marcado, em que dia e horário. Para trocar preço ou foto, é só me mandar mensagem.</p>
+      </details>
+      <details>
+        <summary>E se dois clientes marcarem o mesmo horário?</summary>
+        <p>Não acontece: quando um horário é agendado, ele some da lista daquele profissional na hora. Se a barbearia tem dois barbeiros, cada um tem sua agenda — o cliente escolhe com quem quer cortar.</p>
+      </details>
+      <details>
+        <summary>O site substitui meu WhatsApp?</summary>
+        <p>Não, ele organiza. O cliente agenda pelo site e o WhatsApp vira o aviso e a conversa. Você para de perder tempo respondendo "que horas tem vaga?" o dia inteiro.</p>
+      </details>
+      <details>
+        <summary>Quanto custa manter depois?</summary>
+        <p>No Essencial, nada obrigatório (manutenção opcional de R$ 49/mês para alterações). No Completo, R$ 70/mês cobrem sistema, hospedagem, suporte e ajustes. O domínio renova por R$ 40 uma vez por ano, no seu nome.</p>
+      </details>
+      <details>
+        <summary>Em quanto tempo fica pronto?</summary>
+        <p>O Essencial em até 3 dias úteis depois que você me passar logo, fotos e preços. O Completo eu combino o prazo com você na hora de fechar, porque depende da quantidade de profissionais e serviços.</p>
+      </details>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Chrystian · Sites e agendamento para negócios locais</span>
+    <span>Mutuípe/BA</span>
+  </div>
+</footer>
+
+<!-- TROCAR 5575988314512 pelo WhatsApp real do Chrystian -->
+<a class="float-whats" href="https://wa.me/5575988314512?text=Ol%C3%A1%2C%20Chrystian!%20Vi%20sua%20vitrine%20e%20quero%20saber%20mais." target="_blank" rel="noopener" aria-label="Falar no WhatsApp">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5.1-1.3A10 10 0 1 0 12 2Zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.3 1.5 2.6 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.2Z"/></svg>
+</a>
+
+</body>
+</html>

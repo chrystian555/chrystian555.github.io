@@ -1,0 +1,1136 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tesoura de Ouro — Agenda da Barbearia (demonstração)</title>
+<meta name="description" content="Protótipo de agendamento para barbearia: o cliente escolhe o barbeiro dele e agenda, o horário cai organizado no painel e o WhatsApp serve só pra avisar.">
+<!--
+  Demonstração estática da vitrine do Chrystian, no visual do protótipo
+  original "Tesoura de Ouro". Agendamentos, bloqueios e ajustes ficam
+  salvos no localStorage DESTE aparelho. Começa vazio, sem exemplos.
+  O WhatsApp de avisos é configurável em "Ajustes da barbearia".
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#17100a; --card:#2a1c0f; --card2:#241708;
+    --line:rgba(217,164,65,.28); --line-soft:rgba(217,164,65,.16);
+    --cream:#f7ecd7; --muted:#c4ab84; --gold:#e0a83c; --gold-dark:#2a1c05;
+    --green:#25d366; --red:#e06666; --radius:22px;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg);color:var(--cream);line-height:1.5;
+    -webkit-font-smoothing:antialiased;overflow-x:hidden;
+  }
+  .wrap{max-width:760px;margin:0 auto;padding:0 16px 64px}
+  .bebas{font-family:"Bebas Neue",sans-serif;font-weight:400;letter-spacing:.02em}
+  button{font:inherit;cursor:pointer}
+  svg.ic{width:20px;height:20px;flex:none}
+
+  .demo-bar{
+    display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;
+    padding:10px 16px;font-size:.82rem;color:var(--muted);
+    border-bottom:1px solid var(--line-soft);
+  }
+  .demo-bar a{color:var(--gold);text-decoration:none;font-weight:700;white-space:nowrap}
+
+  header{text-align:center;padding:30px 0 6px}
+  header h1{font-family:"Bebas Neue",sans-serif;font-weight:400;
+    font-size:clamp(2.6rem,11vw,4.2rem);line-height:1;letter-spacing:.03em}
+  header p{color:var(--muted);max-width:560px;margin:12px auto 0;font-size:1rem}
+
+  .tabs{
+    display:grid;grid-template-columns:1fr 1fr;gap:6px;
+    margin:26px 0 8px;background:var(--card2);border:1px solid var(--line);
+    border-radius:999px;padding:6px;
+  }
+  .tabs button{
+    border:0;background:transparent;color:var(--muted);border-radius:999px;
+    padding:14px 8px;display:flex;align-items:center;justify-content:center;gap:9px;
+    font-family:"Bebas Neue",sans-serif;font-size:1.25rem;letter-spacing:.04em;
+  }
+  .tabs button.active{background:var(--gold);color:var(--gold-dark)}
+  .view{display:none}
+  .view.active{display:block}
+
+  .step{display:flex;align-items:center;gap:14px;margin:34px 0 6px}
+  .step .num{
+    width:38px;height:38px;flex:none;border-radius:50%;background:var(--cream);
+    color:#241708;display:grid;place-items:center;font-weight:800;font-size:1.05rem;
+  }
+  .step h2{font-family:"Bebas Neue",sans-serif;font-weight:400;font-size:1.9rem;letter-spacing:.03em}
+  .hint{color:var(--muted);margin:4px 0 16px}
+
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:20px;text-align:left;color:var(--cream);width:100%;
+  }
+  button.card.sel{border:3px solid var(--gold);padding:18px}
+  .card .ic{color:var(--gold)}
+  .card h3{font-family:"Bebas Neue",sans-serif;font-weight:400;font-size:1.7rem;
+    letter-spacing:.03em;margin:12px 0 2px;line-height:1.05}
+  .card .dur{color:var(--muted);display:flex;align-items:center;gap:6px;font-size:.95rem}
+  .card .dur svg{width:16px;height:16px}
+  .card .price{font-family:"Bebas Neue",sans-serif;font-size:1.7rem;margin-top:10px}
+
+  .barber-card{display:flex;align-items:center;gap:16px;padding:18px 20px}
+  button.barber-card.sel{padding:16px 18px}
+  .avatar{
+    width:56px;height:56px;flex:none;border-radius:50%;background:var(--cream);
+    color:#241708;display:grid;place-items:center;
+    font-family:"Bebas Neue",sans-serif;font-size:1.5rem;
+  }
+  .barber-card .who h3{margin:0;font-size:1.6rem}
+  .barber-card .who span{color:var(--muted);font-size:.92rem}
+  .barber-card .people{color:var(--gold);margin-left:8px}
+  .barber-card .people svg{width:30px;height:30px}
+
+  .days{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+  .day{
+    background:var(--card);border:1px solid var(--line);border-radius:16px;
+    color:var(--cream);padding:10px 2px;text-align:center;min-width:0;
+  }
+  .day small{display:block;font-size:.68rem;font-weight:700;letter-spacing:.06em;
+    text-transform:uppercase;color:var(--muted)}
+  .day b{display:block;font-family:"Bebas Neue",sans-serif;font-weight:400;
+    font-size:1.55rem;line-height:1.1}
+  .day span{display:block;font-size:.72rem;color:var(--muted)}
+  .day.sel{background:var(--gold);border-color:var(--gold);color:var(--gold-dark)}
+  .day.sel small,.day.sel span{color:var(--gold-dark)}
+  .day.closed{opacity:.38;cursor:not-allowed}
+
+  .times{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .time{
+    background:var(--card);border:1px solid var(--line);border-radius:14px;
+    color:var(--cream);padding:13px 4px;font-weight:700;font-size:1rem;
+  }
+  .time.sel{background:var(--gold);border-color:var(--gold);color:var(--gold-dark)}
+  .empty-note{color:var(--muted);border:1px dashed var(--line);border-radius:16px;
+    padding:18px;text-align:center}
+
+  .field{margin-bottom:14px}
+  .field label{display:block;font-weight:700;margin-bottom:7px}
+  .field input,.field select{
+    width:100%;background:var(--card2);border:1px solid var(--line);border-radius:14px;
+    color:var(--cream);padding:15px 16px;font:inherit;font-size:1rem;
+  }
+  .field input:focus,.field select:focus{outline:2px solid var(--gold);outline-offset:1px}
+
+  .summary{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:18px 20px;margin:20px 0 14px;color:var(--muted);
+  }
+  .summary b{color:var(--cream)}
+  .summary .total{font-family:"Bebas Neue",sans-serif;font-size:1.6rem;color:var(--cream)}
+
+  .btn-gold{
+    width:100%;border:0;border-radius:18px;background:var(--gold);color:var(--gold-dark);
+    padding:17px;font-family:"Bebas Neue",sans-serif;font-size:1.45rem;letter-spacing:.05em;
+  }
+  .btn-gold:disabled{opacity:.45;cursor:not-allowed}
+  .btn-wide{
+    width:100%;display:flex;align-items:center;gap:14px;text-align:left;
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    color:var(--cream);padding:22px;margin-top:18px;
+    font-family:"Bebas Neue",sans-serif;font-size:1.55rem;letter-spacing:.04em;
+  }
+  .btn-wide .ic{color:var(--gold)}
+  .form-error{color:var(--red);font-weight:700;margin:10px 0 0;display:none}
+
+  .success{
+    background:var(--card);border:2px solid var(--gold);border-radius:var(--radius);
+    padding:24px;margin-top:30px;
+  }
+  .success h2{font-family:"Bebas Neue",sans-serif;font-weight:400;font-size:2.1rem;letter-spacing:.03em}
+  .success p{color:var(--muted);margin:6px 0 16px}
+  .wa-preview{
+    background:#0b3d24;color:#dcf8e7;border-radius:16px 16px 16px 4px;
+    padding:14px 16px;white-space:pre-line;font-size:.95rem;margin-bottom:16px;
+  }
+  .btn-wa{
+    display:block;text-align:center;text-decoration:none;border-radius:16px;
+    background:var(--green);color:#06280f;font-weight:800;padding:15px;
+  }
+  .btn-again{
+    width:100%;margin-top:12px;background:transparent;border:1px solid var(--line);
+    color:var(--cream);border-radius:16px;padding:14px;font-weight:700;
+  }
+
+  /* Painel do barbeiro */
+  .panel-title{font-family:"Bebas Neue",sans-serif;font-weight:400;
+    font-size:clamp(2.1rem,9vw,3rem);letter-spacing:.03em;margin-top:26px}
+  .filters{display:flex;gap:10px;overflow-x:auto;padding:14px 2px 6px;scrollbar-width:none}
+  .filters::-webkit-scrollbar{display:none}
+  .filter{
+    flex:none;display:flex;align-items:center;gap:10px;border-radius:999px;
+    background:var(--card2);border:1px solid var(--line);color:var(--cream);
+    padding:9px 20px 9px 10px;font-size:1.05rem;font-weight:600;
+  }
+  .filter .avatar{width:38px;height:38px;font-size:1.05rem}
+  .filter .ic{color:var(--gold);margin-left:8px}
+  .filter.active{background:var(--gold);border-color:var(--gold);color:var(--gold-dark)}
+  .filter.active .ic{color:var(--gold-dark)}
+  .panel-date{color:var(--muted);font-size:1.05rem;margin:14px 0 14px;text-transform:capitalize}
+
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:18px}
+  .stat{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:18px 8px;text-align:center;min-width:0;
+  }
+  .stat .ic{color:var(--gold);margin:0 auto}
+  .stat b{display:block;font-family:"Bebas Neue",sans-serif;font-weight:400;
+    font-size:1.7rem;line-height:1.15;white-space:nowrap}
+  .stat span{color:var(--muted);font-size:.85rem}
+
+  .empty{
+    border:1.5px dashed var(--line);border-radius:var(--radius);background:var(--card2);
+    text-align:center;padding:44px 24px;margin-top:22px;
+  }
+  .empty .ic{width:38px;height:38px;color:var(--muted);margin:0 auto 16px}
+  .empty h3{font-size:1.2rem;margin-bottom:8px}
+  .empty p{color:var(--muted)}
+
+  .appt{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:18px 20px;margin-top:14px;
+  }
+  .appt.done{opacity:.55}
+  .appt .top{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+  .appt .hour{font-family:"Bebas Neue",sans-serif;font-size:1.9rem}
+  .appt .tag{font-size:.75rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;
+    color:var(--gold);border:1px solid var(--line);border-radius:999px;padding:4px 10px;white-space:nowrap}
+  .appt .tag.done-tag{color:var(--green);border-color:rgba(37,211,102,.4)}
+  .appt p{color:var(--muted)}
+  .appt p b{color:var(--cream)}
+  .appt .actions{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+  .appt .actions a,.appt .actions button{
+    flex:1;min-width:100px;text-align:center;text-decoration:none;border-radius:12px;
+    padding:11px 8px;font-weight:700;font-size:.92rem;border:1px solid var(--line);
+    background:var(--card2);color:var(--cream);
+  }
+  .appt .actions a.wa{background:var(--green);border-color:var(--green);color:#06280f}
+  .appt .actions button.cancel{color:var(--red)}
+
+  .sheet{
+    background:var(--card2);border:1px solid var(--line);border-radius:var(--radius);
+    padding:22px;margin-top:16px;display:none;
+  }
+  .sheet.open{display:block}
+  .sheet h3{font-family:"Bebas Neue",sans-serif;font-weight:400;font-size:1.7rem;
+    letter-spacing:.03em;margin-bottom:6px}
+  .sheet .hint{margin-bottom:16px}
+  .block-item{
+    display:flex;justify-content:space-between;align-items:center;gap:12px;
+    background:var(--card);border:1px solid var(--line-soft);border-radius:14px;
+    padding:12px 16px;margin-top:10px;
+  }
+  .block-item button{background:transparent;border:0;color:var(--red);font-weight:700}
+  .row3{display:grid;grid-template-columns:1fr 76px 96px;gap:10px;align-items:end}
+  .row3 .field{margin-bottom:10px}
+  .mini-btn{
+    background:transparent;border:1px solid var(--line);color:var(--gold);
+    border-radius:12px;padding:12px 16px;font-weight:700;margin:4px 0 18px;
+  }
+  .barber-row{display:flex;gap:10px;align-items:center;margin-bottom:10px}
+  .barber-row input[type="text"]{
+    flex:1;background:var(--card);border:1px solid var(--line);border-radius:12px;
+    color:var(--cream);padding:13px 14px;font:inherit;min-width:0;
+  }
+  .barber-row label{display:flex;align-items:center;gap:7px;color:var(--muted);
+    font-size:.9rem;white-space:nowrap}
+  .barber-row input[type="checkbox"]{width:20px;height:20px;accent-color:var(--gold)}
+  .danger-zone{border-top:1px solid var(--line-soft);margin-top:22px;padding-top:18px}
+  .btn-danger{
+    width:100%;background:transparent;border:1px solid rgba(224,102,102,.5);
+    color:var(--red);border-radius:14px;padding:14px;font-weight:700;
+  }
+
+  /* Ajustes da barbearia (igual ao protótipo original) */
+  #settingsSheet{padding:26px 22px}
+  #settingsSheet>h3{font-size:1.85rem;display:flex;align-items:center;gap:10px;margin-bottom:20px}
+  #settingsSheet>h3 .ic{color:var(--gold)}
+  .settings-section{font-family:"Bebas Neue",sans-serif;font-weight:400;font-size:1.75rem;
+    letter-spacing:.03em;display:flex;align-items:center;gap:10px;margin:34px 0 8px}
+  .settings-section .ic{color:var(--gold)}
+  .settings-note{color:var(--muted);margin-bottom:18px}
+  #settingsSheet .field label{font-weight:400;color:var(--muted);font-size:1rem}
+  #settingsSheet .field input,#settingsSheet .field select{
+    background:#1c1208;border-radius:16px;padding:16px;font-size:1.05rem}
+  .btn-save-settings{
+    border:0;border-radius:999px;background:var(--gold);color:var(--gold-dark);
+    padding:15px 30px;font-weight:800;font-size:1.05rem;margin-top:4px}
+  .btn-save-settings.saved{background:var(--green);color:#06280f}
+  .settings-card{background:#201407;border:1px solid var(--line-soft);
+    border-radius:20px;padding:20px;margin-top:14px}
+  .settings-card .field{margin-bottom:16px}
+  .svc-grid{display:grid;grid-template-columns:1fr 150px;gap:14px}
+  .svc-grid .field{margin-bottom:16px}
+  .check-line{display:flex;align-items:center;gap:12px;color:var(--cream);
+    font-size:1rem;cursor:pointer;min-height:52px}
+  input.check{appearance:none;-webkit-appearance:none;width:30px;height:30px;flex:none;
+    border-radius:9px;border:1px solid var(--line);background:#1c1208;cursor:pointer;position:relative}
+  input.check:checked{background:var(--gold);border-color:var(--gold)}
+  input.check:checked::after{content:"✓";position:absolute;inset:0;display:grid;
+    place-items:center;color:#fff;font-weight:900;font-size:1.05rem}
+  .settings-actions{display:flex;align-items:center;gap:22px;flex-wrap:wrap;margin-top:6px}
+  .btn-pill{border:0;border-radius:999px;background:var(--cream);color:#241708;
+    padding:14px 34px;font-weight:700;font-size:1.05rem}
+  .btn-remove{background:transparent;border:0;color:#e07856;font-size:1.05rem;
+    display:inline-flex;align-items:center;gap:8px;padding:10px 2px}
+  .barber-edit-head{display:flex;gap:16px;align-items:flex-end}
+  .barber-edit-head .avatar{width:64px;height:64px;font-size:1.7rem;margin-bottom:2px}
+  .barber-edit-head .field{flex:1;margin-bottom:0}
+  .clear-demo{width:100%;margin-top:34px;background:transparent;
+    border:1.5px dashed var(--line);border-radius:var(--radius);color:var(--muted);
+    padding:24px 20px;text-align:left;font-size:1.02rem}
+  .clear-demo span{text-decoration:underline;text-underline-offset:4px}
+  .settings-error{color:var(--red);font-weight:700;display:none;margin-top:12px}
+  footer{color:var(--muted);font-size:.85rem;text-align:center;margin-top:44px}
+  .noscript-note{border:1px dashed var(--line);border-radius:16px;color:var(--muted);
+    padding:14px 18px;text-align:center;margin-top:22px;font-size:.92rem}
+  @media (max-width:420px){
+    .card{padding:16px} button.card.sel{padding:14px}
+    .barber-card{padding:14px 16px;gap:12px} button.barber-card.sel{padding:12px 14px}
+    .avatar{width:46px;height:46px}
+    .times{grid-template-columns:repeat(3,1fr)}
+    .stat b{font-size:1.35rem}
+    .row3{grid-template-columns:1fr 64px 84px}
+    .svc-grid{grid-template-columns:1fr 118px;gap:10px}
+    .check-line{font-size:.92rem;gap:9px}
+    input.check{width:26px;height:26px}
+    #settingsSheet{padding:22px 16px}
+    .settings-card{padding:16px}
+  }
+</style>
+</head>
+<body>
+<div class="demo-bar">
+  <span>Demonstração — os dados ficam só neste aparelho</span>
+  <a href="../">← Voltar para a vitrine</a>
+</div>
+
+<div class="wrap">
+  <header>
+    <h1 id="shopNameTitle">TESOURA DE OURO</h1>
+    <p>O cliente escolhe o barbeiro dele e agenda aqui, o horário cai organizado no painel e o WhatsApp serve só pra avisar que chegou agendamento novo.</p>
+  </header>
+
+  <div class="tabs" role="tablist">
+    <button id="tabClient" class="active" type="button">
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg>
+      SOU O CLIENTE
+    </button>
+    <button id="tabBarber" type="button">
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.5 8.5 20 20M8.5 15.5 20 4"/></svg>
+      SOU O BARBEIRO
+    </button>
+  </div>
+
+  <noscript><p class="noscript-note">Você está vendo a demonstração. Pra agendar de verdade, abre esta página no navegador do celular.</p></noscript>
+
+  <!-- ===== CLIENTE ===== -->
+  <section id="viewClient" class="view active">
+    <div id="bookingFlow">
+      <div class="step"><span class="num">1</span><h2>ESCOLHA O SERVIÇO</h2></div>
+      <!-- Conteúdo padrão pré-renderizado: aparece mesmo sem JavaScript; o script substitui pelo dinâmico. -->
+      <div class="grid2" id="serviceGrid" style="margin-top:16px">
+        <button type="button" class="card sel" data-service="corte"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.5 8.5 20 20M8.5 15.5 20 4"/></svg><h3>CORTE</h3><span class="dur"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>40 min</span><div class="price">R$ 35,00</div></button>
+        <button type="button" class="card" data-service="barba"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.5 8.5 20 20M8.5 15.5 20 4"/></svg><h3>BARBA</h3><span class="dur"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>30 min</span><div class="price">R$ 25,00</div></button>
+        <button type="button" class="card" data-service="corte-barba"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.5 8.5 20 20M8.5 15.5 20 4"/></svg><h3>CORTE + BARBA</h3><span class="dur"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>60 min</span><div class="price">R$ 50,00</div></button>
+        <button type="button" class="card" data-service="sobrancelha"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.5 8.5 20 20M8.5 15.5 20 4"/></svg><h3>SOBRANCELHA</h3><span class="dur"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>15 min</span><div class="price">R$ 15,00</div></button>
+      </div>
+
+      <div class="step"><span class="num">2</span><h2>ESCOLHA O BARBEIRO</h2></div>
+      <p class="hint">Só corta com um? Escolhe ele — os horários mostrados são só os da agenda dele.</p>
+      <div class="grid2" id="barberGrid">
+        <button type="button" class="card barber-card sel" data-barber="any"><span class="people"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.3 2.9-5 6.5-5s6.5 1.7 6.5 5"/><path d="M16 5.2a3.5 3.5 0 0 1 0 5.9M18.5 15.4c1.8.7 3 2.2 3 4.6"/></svg></span><span class="who"><h3>QUALQUER UM</h3><span>primeiro livre</span></span></button>
+        <button type="button" class="card barber-card" data-barber="rafael"><span class="avatar">R</span><span class="who"><h3>RAFAEL</h3><span>só com ele</span></span></button>
+        <button type="button" class="card barber-card" data-barber="diego"><span class="avatar">D</span><span class="who"><h3>DIEGO</h3><span>só com ele</span></span></button>
+      </div>
+
+      <div class="step"><span class="num">3</span><h2>ESCOLHA O DIA</h2></div>
+      <div class="days" id="clientDays" style="margin-top:16px">
+        <button type="button" class="day sel"><small>HOJE</small><b>16</b><span>dez</span></button>
+        <button type="button" class="day"><small>QUI</small><b>17</b><span>dez</span></button>
+        <button type="button" class="day"><small>SEX</small><b>18</b><span>dez</span></button>
+        <button type="button" class="day"><small>SÁB</small><b>19</b><span>dez</span></button>
+        <button type="button" class="day closed" disabled><small>DOM</small><b>20</b><span>fechado</span></button>
+        <button type="button" class="day"><small>SEG</small><b>21</b><span>dez</span></button>
+        <button type="button" class="day"><small>TER</small><b>22</b><span>dez</span></button>
+        <button type="button" class="day"><small>QUA</small><b>23</b><span>dez</span></button>
+        <button type="button" class="day"><small>QUI</small><b>24</b><span>dez</span></button>
+        <button type="button" class="day"><small>SEX</small><b>25</b><span>dez</span></button>
+        <button type="button" class="day"><small>SÁB</small><b>26</b><span>dez</span></button>
+        <button type="button" class="day closed" disabled><small>DOM</small><b>27</b><span>fechado</span></button>
+        <button type="button" class="day"><small>SEG</small><b>28</b><span>dez</span></button>
+        <button type="button" class="day"><small>TER</small><b>29</b><span>dez</span></button>
+      </div>
+
+      <div class="step"><span class="num">4</span><h2>HORÁRIOS LIVRES</h2></div>
+      <p class="hint" id="timeHint">Horários livres pra corte (40 min).</p>
+      <div class="times" id="timeGrid">
+        <button type="button" class="time" data-time="09:00">09:00</button>
+        <button type="button" class="time" data-time="09:30">09:30</button>
+        <button type="button" class="time" data-time="10:00">10:00</button>
+        <button type="button" class="time" data-time="10:30">10:30</button>
+        <button type="button" class="time" data-time="11:00">11:00</button>
+        <button type="button" class="time" data-time="13:00">13:00</button>
+        <button type="button" class="time" data-time="13:30">13:30</button>
+        <button type="button" class="time" data-time="14:00">14:00</button>
+        <button type="button" class="time" data-time="14:30">14:30</button>
+        <button type="button" class="time" data-time="15:00">15:00</button>
+        <button type="button" class="time" data-time="15:30">15:30</button>
+        <button type="button" class="time" data-time="16:00">16:00</button>
+        <button type="button" class="time" data-time="16:30">16:30</button>
+        <button type="button" class="time" data-time="17:00">17:00</button>
+        <button type="button" class="time" data-time="17:30">17:30</button>
+        <button type="button" class="time" data-time="18:00">18:00</button>
+      </div>
+      <div class="empty-note" id="noTimes" style="display:none">Nenhum horário livre nesse dia. Escolhe outro dia aí em cima.</div>
+
+      <div class="step"><span class="num">5</span><h2>SEUS DADOS</h2></div>
+      <div style="margin-top:16px">
+        <div class="field">
+          <label for="clientName">Seu nome</label>
+          <input id="clientName" type="text" placeholder="Ex.: João Silva" autocomplete="name">
+        </div>
+        <div class="field">
+          <label for="clientPhone">Seu WhatsApp</label>
+          <input id="clientPhone" type="tel" placeholder="Ex.: (75) 99999-9999" autocomplete="tel">
+        </div>
+      </div>
+
+      <div class="summary" id="summary"><b>Corte</b> com <b>primeiro barbeiro livre</b><br>Escolhe um dia e horário<br><span class="total">R$ 35,00</span></div>
+      <button class="btn-gold" id="confirmBtn" type="button">CONFIRMAR AGENDAMENTO</button>
+      <p class="form-error" id="formError"></p>
+    </div>
+
+    <div id="successBox"></div>
+  </section>
+
+  <!-- ===== BARBEIRO ===== -->
+  <section id="viewBarber" class="view">
+    <h2 class="panel-title">AGENDA DA BARBEARIA</h2>
+    <div class="filters" id="panelFilters">
+      <button type="button" class="filter active" data-filter="all"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.3 2.9-5 6.5-5s6.5 1.7 6.5 5"/><path d="M16 5.2a3.5 3.5 0 0 1 0 5.9M18.5 15.4c1.8.7 3 2.2 3 4.6"/></svg></span>Todos</button>
+      <button type="button" class="filter" data-filter="rafael"><span class="avatar">R</span>Rafael</button>
+      <button type="button" class="filter" data-filter="diego"><span class="avatar">D</span>Diego</button>
+    </div>
+    <p class="panel-date" id="panelDateLabel">quarta-feira, 16 de dezembro</p>
+    <div class="days" id="panelDays">
+        <button type="button" class="day sel"><small>HOJE</small><b>16</b><span>dez</span></button>
+        <button type="button" class="day"><small>QUI</small><b>17</b><span>dez</span></button>
+        <button type="button" class="day"><small>SEX</small><b>18</b><span>dez</span></button>
+        <button type="button" class="day"><small>SÁB</small><b>19</b><span>dez</span></button>
+        <button type="button" class="day closed" disabled><small>DOM</small><b>20</b><span>fechado</span></button>
+        <button type="button" class="day"><small>SEG</small><b>21</b><span>dez</span></button>
+        <button type="button" class="day"><small>TER</small><b>22</b><span>dez</span></button>
+        <button type="button" class="day"><small>QUA</small><b>23</b><span>dez</span></button>
+        <button type="button" class="day"><small>QUI</small><b>24</b><span>dez</span></button>
+        <button type="button" class="day"><small>SEX</small><b>25</b><span>dez</span></button>
+        <button type="button" class="day"><small>SÁB</small><b>26</b><span>dez</span></button>
+        <button type="button" class="day closed" disabled><small>DOM</small><b>27</b><span>fechado</span></button>
+        <button type="button" class="day"><small>SEG</small><b>28</b><span>dez</span></button>
+        <button type="button" class="day"><small>TER</small><b>29</b><span>dez</span></button>
+    </div>
+
+    <div class="stats">
+      <div class="stat">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+        <b id="statClients">0</b><span>clientes no dia</span>
+      </div>
+      <div class="stat">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7a2 2 0 0 1 2-2h13a1 1 0 0 1 1 1v2"/><path d="M3 7v10a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1H5a2 2 0 0 1-2-2Z"/><circle cx="16.5" cy="14" r="1" fill="currentColor"/></svg>
+        <b id="statMoney">R$ 0,00</b><span>previsto no dia</span>
+      </div>
+      <div class="stat">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        <b id="statNext">—</b><span>próximo cliente</span>
+      </div>
+    </div>
+
+    <div id="panelList">
+      <div class="empty"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.5 8.5 20 20M8.5 15.5 20 4"/></svg><h3>Nenhum agendamento nesse dia ainda.</h3><p>Agenda um horário na aba do cliente e volta aqui pra ver cair.</p></div>
+    </div>
+
+    <button class="btn-wide" id="toggleBlock" type="button">
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M5.5 5.5l13 13"/></svg>
+      BLOQUEAR HORÁRIO NESSE DIA
+    </button>
+    <div class="sheet" id="blockSheet">
+      <h3>BLOQUEAR HORÁRIO</h3>
+      <p class="hint" id="blockHint"></p>
+      <div class="field">
+        <label for="blockTime">Horário</label>
+        <select id="blockTime"></select>
+      </div>
+      <div class="field">
+        <label for="blockBarber">Pra quem</label>
+        <select id="blockBarber"></select>
+      </div>
+      <button class="btn-gold" id="addBlockBtn" type="button">BLOQUEAR</button>
+      <div id="blockList"></div>
+    </div>
+
+    <button class="btn-wide" id="toggleSettings" type="button">
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8h10M18 8h2M4 16h4M12 16h8"/><circle cx="16" cy="8" r="2.4"/><circle cx="10" cy="16" r="2.4"/></svg>
+      AJUSTES DA BARBEARIA
+    </button>
+<div class="sheet" id="settingsSheet">
+      <h3><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8h10M18 8h2M4 16h4M12 16h8"/><circle cx="16" cy="8" r="2.4"/><circle cx="10" cy="16" r="2.4"/></svg> AJUSTES DA BARBEARIA</h3>
+      <div class="field">
+        <label for="setShopName">Nome da barbearia</label>
+        <input id="setShopName" type="text" value="Tesoura de Ouro">
+      </div>
+      <div class="field">
+        <label for="setWhatsapp">WhatsApp que recebe os avisos</label>
+        <input id="setWhatsapp" type="tel" placeholder="Ex.: (75) 99999-9999" value="">
+      </div>
+      <div class="field">
+        <label for="setOpen">Abre às</label>
+        <select id="setOpen"><option value="00:00">00:00</option><option value="00:30">00:30</option><option value="01:00">01:00</option><option value="01:30">01:30</option><option value="02:00">02:00</option><option value="02:30">02:30</option><option value="03:00">03:00</option><option value="03:30">03:30</option><option value="04:00">04:00</option><option value="04:30">04:30</option><option value="05:00">05:00</option><option value="05:30">05:30</option><option value="06:00">06:00</option><option value="06:30">06:30</option><option value="07:00">07:00</option><option value="07:30">07:30</option><option value="08:00">08:00</option><option value="08:30">08:30</option><option value="09:00" selected>09:00</option><option value="09:30">09:30</option><option value="10:00">10:00</option><option value="10:30">10:30</option><option value="11:00">11:00</option><option value="11:30">11:30</option><option value="12:00">12:00</option><option value="12:30">12:30</option><option value="13:00">13:00</option><option value="13:30">13:30</option><option value="14:00">14:00</option><option value="14:30">14:30</option><option value="15:00">15:00</option><option value="15:30">15:30</option><option value="16:00">16:00</option><option value="16:30">16:30</option><option value="17:00">17:00</option><option value="17:30">17:30</option><option value="18:00">18:00</option><option value="18:30">18:30</option><option value="19:00">19:00</option><option value="19:30">19:30</option><option value="20:00">20:00</option><option value="20:30">20:30</option><option value="21:00">21:00</option><option value="21:30">21:30</option><option value="22:00">22:00</option><option value="22:30">22:30</option><option value="23:00">23:00</option><option value="23:30">23:30</option></select>
+      </div>
+      <div class="field">
+        <label for="setClose">Fecha às</label>
+        <select id="setClose"><option value="00:00">00:00</option><option value="00:30">00:30</option><option value="01:00">01:00</option><option value="01:30">01:30</option><option value="02:00">02:00</option><option value="02:30">02:30</option><option value="03:00">03:00</option><option value="03:30">03:30</option><option value="04:00">04:00</option><option value="04:30">04:30</option><option value="05:00">05:00</option><option value="05:30">05:30</option><option value="06:00">06:00</option><option value="06:30">06:30</option><option value="07:00">07:00</option><option value="07:30">07:30</option><option value="08:00">08:00</option><option value="08:30">08:30</option><option value="09:00">09:00</option><option value="09:30">09:30</option><option value="10:00">10:00</option><option value="10:30">10:30</option><option value="11:00">11:00</option><option value="11:30">11:30</option><option value="12:00">12:00</option><option value="12:30">12:30</option><option value="13:00">13:00</option><option value="13:30">13:30</option><option value="14:00">14:00</option><option value="14:30">14:30</option><option value="15:00">15:00</option><option value="15:30">15:30</option><option value="16:00">16:00</option><option value="16:30">16:30</option><option value="17:00">17:00</option><option value="17:30">17:30</option><option value="18:00">18:00</option><option value="18:30">18:30</option><option value="19:00" selected>19:00</option><option value="19:30">19:30</option><option value="20:00">20:00</option><option value="20:30">20:30</option><option value="21:00">21:00</option><option value="21:30">21:30</option><option value="22:00">22:00</option><option value="22:30">22:30</option><option value="23:00">23:00</option><option value="23:30">23:30</option></select>
+      </div>
+      <div class="field">
+        <label for="setLunchStart">Almoço das</label>
+        <select id="setLunchStart"><option value="00:00">00:00</option><option value="00:30">00:30</option><option value="01:00">01:00</option><option value="01:30">01:30</option><option value="02:00">02:00</option><option value="02:30">02:30</option><option value="03:00">03:00</option><option value="03:30">03:30</option><option value="04:00">04:00</option><option value="04:30">04:30</option><option value="05:00">05:00</option><option value="05:30">05:30</option><option value="06:00">06:00</option><option value="06:30">06:30</option><option value="07:00">07:00</option><option value="07:30">07:30</option><option value="08:00">08:00</option><option value="08:30">08:30</option><option value="09:00">09:00</option><option value="09:30">09:30</option><option value="10:00">10:00</option><option value="10:30">10:30</option><option value="11:00">11:00</option><option value="11:30">11:30</option><option value="12:00" selected>12:00</option><option value="12:30">12:30</option><option value="13:00">13:00</option><option value="13:30">13:30</option><option value="14:00">14:00</option><option value="14:30">14:30</option><option value="15:00">15:00</option><option value="15:30">15:30</option><option value="16:00">16:00</option><option value="16:30">16:30</option><option value="17:00">17:00</option><option value="17:30">17:30</option><option value="18:00">18:00</option><option value="18:30">18:30</option><option value="19:00">19:00</option><option value="19:30">19:30</option><option value="20:00">20:00</option><option value="20:30">20:30</option><option value="21:00">21:00</option><option value="21:30">21:30</option><option value="22:00">22:00</option><option value="22:30">22:30</option><option value="23:00">23:00</option><option value="23:30">23:30</option></select>
+      </div>
+      <div class="field">
+        <label for="setLunchEnd">Almoço até</label>
+        <select id="setLunchEnd"><option value="00:00">00:00</option><option value="00:30">00:30</option><option value="01:00">01:00</option><option value="01:30">01:30</option><option value="02:00">02:00</option><option value="02:30">02:30</option><option value="03:00">03:00</option><option value="03:30">03:30</option><option value="04:00">04:00</option><option value="04:30">04:30</option><option value="05:00">05:00</option><option value="05:30">05:30</option><option value="06:00">06:00</option><option value="06:30">06:30</option><option value="07:00">07:00</option><option value="07:30">07:30</option><option value="08:00">08:00</option><option value="08:30">08:30</option><option value="09:00">09:00</option><option value="09:30">09:30</option><option value="10:00">10:00</option><option value="10:30">10:30</option><option value="11:00">11:00</option><option value="11:30">11:30</option><option value="12:00">12:00</option><option value="12:30">12:30</option><option value="13:00" selected>13:00</option><option value="13:30">13:30</option><option value="14:00">14:00</option><option value="14:30">14:30</option><option value="15:00">15:00</option><option value="15:30">15:30</option><option value="16:00">16:00</option><option value="16:30">16:30</option><option value="17:00">17:00</option><option value="17:30">17:30</option><option value="18:00">18:00</option><option value="18:30">18:30</option><option value="19:00">19:00</option><option value="19:30">19:30</option><option value="20:00">20:00</option><option value="20:30">20:30</option><option value="21:00">21:00</option><option value="21:30">21:30</option><option value="22:00">22:00</option><option value="22:30">22:30</option><option value="23:00">23:00</option><option value="23:30">23:30</option></select>
+      </div>
+      <p class="settings-note">Aberto de segunda a sábado; domingo fechado. Com o WhatsApp cadastrado, o botão de aviso do cliente abre direto a conversa com a mensagem pronta.</p>
+      <button class="btn-save-settings" id="saveSettingsBtn" type="button">Salvar ajustes</button>
+      <p class="settings-error" id="settingsError"></p>
+
+      <h3 class="settings-section"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.3 2.9-5 6.5-5s6.5 1.7 6.5 5"/><path d="M16 5.2a3.5 3.5 0 0 1 0 5.9M18.5 15.4c1.8.7 3 2.2 3 4.6"/></svg> BARBEIROS DA EQUIPE</h3>
+      <p class="settings-note">Cada barbeiro tem a própria agenda: o cliente escolhe com quem quer cortar e só vê os horários livres dele. Desmarcar "Atende clientes" tira ele da lista sem apagar o histórico.</p>
+      <div id="barberSettings">
+        <div class="settings-card" data-barber-card="rafael">
+          <div class="barber-edit-head"><span class="avatar">R</span>
+            <div class="field"><label>Nome do barbeiro</label><input type="text" data-barber-name="rafael" value="Rafael"></div>
+          </div>
+          <div class="settings-actions" style="margin-top:18px">
+            <label class="check-line"><input class="check" type="checkbox" data-barber-active="rafael" checked> Atende clientes</label>
+            <button class="btn-pill" type="button" data-barber-save="rafael">Salvar</button>
+            <button class="btn-remove" type="button" data-barber-remove="rafael"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg> Remover</button>
+          </div>
+        </div>
+        <div class="settings-card" data-barber-card="diego">
+          <div class="barber-edit-head"><span class="avatar">D</span>
+            <div class="field"><label>Nome do barbeiro</label><input type="text" data-barber-name="diego" value="Diego"></div>
+          </div>
+          <div class="settings-actions" style="margin-top:18px">
+            <label class="check-line"><input class="check" type="checkbox" data-barber-active="diego" checked> Atende clientes</label>
+            <button class="btn-pill" type="button" data-barber-save="diego">Salvar</button>
+            <button class="btn-remove" type="button" data-barber-remove="diego"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg> Remover</button>
+          </div>
+        </div>
+      </div>
+      <div class="settings-card">
+        <div class="field"><label for="newBarberName">Adicionar barbeiro</label>
+        <input id="newBarberName" type="text" placeholder="Ex.: Carlos"></div>
+        <div class="settings-actions">
+          <label class="check-line"><input class="check" type="checkbox" id="newBarberActive" checked> Atende clientes</label>
+          <button class="btn-pill" id="addBarberBtn" type="button">+ Adicionar</button>
+        </div>
+      </div>
+
+      <h3 class="settings-section">SERVIÇOS E PREÇOS</h3>
+      <div id="serviceSettings">
+        <div class="settings-card" data-svc-card="corte">
+          <div class="svc-grid">
+            <div class="field"><label>Serviço</label><input type="text" data-svc-name="corte" value="Corte"></div>
+            <div class="field"><label>Preço (R$)</label><input type="text" inputmode="decimal" data-svc-price="corte" value="35,00"></div>
+          </div>
+          <div class="svc-grid">
+            <div class="field"><label>Duração</label><select data-svc-dur="corte"><option value="15">15 min</option><option value="30">30 min</option><option value="40" selected>40 min</option><option value="45">45 min</option><option value="60">60 min</option><option value="75">75 min</option><option value="90">90 min</option><option value="120">120 min</option></select></div>
+            <label class="check-line" style="align-self:end;margin-bottom:16px"><input class="check" type="checkbox" data-svc-visible="corte" checked> Aparece pro cliente</label>
+          </div>
+          <button class="btn-pill" type="button" data-svc-save="corte">Salvar</button>
+        </div>
+        <div class="settings-card" data-svc-card="barba">
+          <div class="svc-grid">
+            <div class="field"><label>Serviço</label><input type="text" data-svc-name="barba" value="Barba"></div>
+            <div class="field"><label>Preço (R$)</label><input type="text" inputmode="decimal" data-svc-price="barba" value="25,00"></div>
+          </div>
+          <div class="svc-grid">
+            <div class="field"><label>Duração</label><select data-svc-dur="barba"><option value="15">15 min</option><option value="30" selected>30 min</option><option value="40">40 min</option><option value="45">45 min</option><option value="60">60 min</option><option value="75">75 min</option><option value="90">90 min</option><option value="120">120 min</option></select></div>
+            <label class="check-line" style="align-self:end;margin-bottom:16px"><input class="check" type="checkbox" data-svc-visible="barba" checked> Aparece pro cliente</label>
+          </div>
+          <button class="btn-pill" type="button" data-svc-save="barba">Salvar</button>
+        </div>
+        <div class="settings-card" data-svc-card="corte-barba">
+          <div class="svc-grid">
+            <div class="field"><label>Serviço</label><input type="text" data-svc-name="corte-barba" value="Corte + Barba"></div>
+            <div class="field"><label>Preço (R$)</label><input type="text" inputmode="decimal" data-svc-price="corte-barba" value="50,00"></div>
+          </div>
+          <div class="svc-grid">
+            <div class="field"><label>Duração</label><select data-svc-dur="corte-barba"><option value="15">15 min</option><option value="30">30 min</option><option value="40">40 min</option><option value="45">45 min</option><option value="60" selected>60 min</option><option value="75">75 min</option><option value="90">90 min</option><option value="120">120 min</option></select></div>
+            <label class="check-line" style="align-self:end;margin-bottom:16px"><input class="check" type="checkbox" data-svc-visible="corte-barba" checked> Aparece pro cliente</label>
+          </div>
+          <button class="btn-pill" type="button" data-svc-save="corte-barba">Salvar</button>
+        </div>
+        <div class="settings-card" data-svc-card="sobrancelha">
+          <div class="svc-grid">
+            <div class="field"><label>Serviço</label><input type="text" data-svc-name="sobrancelha" value="Sobrancelha"></div>
+            <div class="field"><label>Preço (R$)</label><input type="text" inputmode="decimal" data-svc-price="sobrancelha" value="15,00"></div>
+          </div>
+          <div class="svc-grid">
+            <div class="field"><label>Duração</label><select data-svc-dur="sobrancelha"><option value="15" selected>15 min</option><option value="30">30 min</option><option value="40">40 min</option><option value="45">45 min</option><option value="60">60 min</option><option value="75">75 min</option><option value="90">90 min</option><option value="120">120 min</option></select></div>
+            <label class="check-line" style="align-self:end;margin-bottom:16px"><input class="check" type="checkbox" data-svc-visible="sobrancelha" checked> Aparece pro cliente</label>
+          </div>
+          <button class="btn-pill" type="button" data-svc-save="sobrancelha">Salvar</button>
+        </div>
+      </div>
+      <div class="settings-card">
+        <div class="svc-grid">
+          <div class="field"><label for="newServiceName">Novo serviço</label><input id="newServiceName" type="text" placeholder="Ex.: Pigmentação"></div>
+          <div class="field"><label for="newServicePrice">Preço (R$)</label><input id="newServicePrice" type="text" inputmode="decimal" placeholder="35,00"></div>
+        </div>
+        <div class="svc-grid">
+          <div class="field"><label for="newServiceDuration">Duração</label><select id="newServiceDuration"><option value="15">15 min</option><option value="30" selected>30 min</option><option value="40">40 min</option><option value="45">45 min</option><option value="60">60 min</option><option value="75">75 min</option><option value="90">90 min</option><option value="120">120 min</option></select></div>
+          <label class="check-line" style="align-self:end;margin-bottom:16px"><input class="check" type="checkbox" id="newServiceVisible" checked> Aparece pro cliente</label>
+        </div>
+        <button class="btn-pill" id="addServiceBtn" type="button">+ Adicionar</button>
+      </div>
+
+      <button class="clear-demo" id="clearDemoBtn" type="button"><span>Limpar agendamentos de teste e começar do zero</span></button>
+    </div>
+  </section>
+
+  <footer>Protótipo demonstrativo — no sistema de verdade, cliente e barbeiro acessam de aparelhos diferentes e os dados ficam salvos online.</footer>
+</div>
+
+<script>
+"use strict";
+const KEY = "tesoura-de-ouro-demo-v1";
+
+function defaults() {
+  return {
+    shopName: "Tesoura de Ouro",
+    whatsapp: "",
+    hours: { open: "09:00", close: "19:00", lunchStart: "12:00", lunchEnd: "13:00" },
+    services: [
+      { id: "corte", name: "Corte", duration: 40, price: 35, visible: true },
+      { id: "barba", name: "Barba", duration: 30, price: 25, visible: true },
+      { id: "corte-barba", name: "Corte + Barba", duration: 60, price: 50, visible: true },
+      { id: "sobrancelha", name: "Sobrancelha", duration: 15, price: 15, visible: true }
+    ],
+    barbers: [
+      { id: "rafael", name: "Rafael", active: true },
+      { id: "diego", name: "Diego", active: true }
+    ],
+    appointments: [],
+    blocks: []
+  };
+}
+let db;
+try { db = JSON.parse(localStorage.getItem(KEY)) || defaults(); }
+catch (e) { db = defaults(); }
+if (!db.services || !db.barbers) db = defaults();
+db.appointments = db.appointments || [];
+db.blocks = db.blocks || [];
+db.shopName = db.shopName || "Tesoura de Ouro";
+db.whatsapp = db.whatsapp || "";
+db.hours = Object.assign({ open: "09:00", close: "19:00", lunchStart: "12:00", lunchEnd: "13:00" }, db.hours || {});
+db.services.forEach(svc => { if (svc.visible === undefined) svc.visible = true; });
+
+const $ = id => document.getElementById(id);
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { /* visualizador embutido pode bloquear o localStorage: a demonstração segue em memória */ } };
+const money = v => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+function dateKey(d) {
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+function parseKey(k) { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d); }
+function next14() {
+  const out = [], today = new Date(); today.setHours(0, 0, 0, 0);
+  for (let i = 0; i < 14; i++) { const d = new Date(today); d.setDate(today.getDate() + i); out.push(d); }
+  return out;
+}
+const WEEK = ["DOM", "SEG", "TER", "QUA", "QUI", "SEX", "SÁB"];
+const MONTHS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+function longDate(k) {
+  const d = parseKey(k);
+  const names = ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"];
+  const months = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+  return names[d.getDay()] + ", " + d.getDate() + " de " + months[d.getMonth()];
+}
+function shortDate(k) { const d = parseKey(k); return d.getDate() + "/" + String(d.getMonth() + 1).padStart(2, "0"); }
+const toMin = t => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
+const toTime = min => String(Math.floor(min / 60)).padStart(2, "0") + ":" + String(min % 60).padStart(2, "0");
+const overlaps = (a1, a2, b1, b2) => a1 < b2 && b1 < a2;
+
+const state = {
+  serviceId: (db.services.find(s => s.visible !== false) || {}).id || null,
+  barberChoice: "any",
+  clientDate: null, clientTime: null,
+  panelDate: dateKey(new Date()), panelFilter: "all"
+};
+(function initClientDate() {
+  const first = next14().find(d => d.getDay() !== 0);
+  state.clientDate = dateKey(first);
+})();
+
+const activeBarbers = () => db.barbers.filter(b => b.active);
+const service = () => visibleServices().find(s => s.id === state.serviceId) || visibleServices()[0];
+const barberName = id => { const b = db.barbers.find(x => x.id === id); return b ? b.name : "—"; };
+const visibleServices = () => db.services.filter(s => s.visible !== false);
+function schedule() {
+  const h = db.hours || {};
+  const open = toMin(h.open || "09:00"), close = toMin(h.close || "19:00");
+  const lunchStart = toMin(h.lunchStart || "12:00"), lunchEnd = toMin(h.lunchEnd || "13:00");
+  if (!(open < close)) return { open: 9 * 60, close: 19 * 60, lunchStart: 12 * 60, lunchEnd: 13 * 60 };
+  return { open, close, lunchStart, lunchEnd: lunchEnd > lunchStart ? lunchEnd : lunchStart };
+}
+
+function barberFree(barberId, date, startMin, duration) {
+  const end = startMin + duration;
+  for (const a of db.appointments) {
+    if (a.date !== date || a.barberId !== barberId || a.status === "cancelled") continue;
+    if (overlaps(startMin, end, toMin(a.time), toMin(a.time) + a.duration)) return false;
+  }
+  for (const bl of db.blocks) {
+    if (bl.date !== date) continue;
+    if (bl.barberId !== "all" && bl.barberId !== barberId) continue;
+    if (overlaps(startMin, end, toMin(bl.time), toMin(bl.time) + 30)) return false;
+  }
+  return true;
+}
+function freeBarberAt(date, startMin, duration) {
+  const candidates = state.barberChoice === "any"
+    ? activeBarbers()
+    : activeBarbers().filter(b => b.id === state.barberChoice);
+  return candidates.find(b => barberFree(b.id, date, startMin, duration)) || null;
+}
+function availableTimes() {
+  const svc = service(); if (!svc) return [];
+  const d = parseKey(state.clientDate);
+  if (d.getDay() === 0) return [];
+  const now = new Date(), isToday = state.clientDate === dateKey(now);
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+  const out = [];
+  const sch = schedule();
+  for (let t = sch.open; t + svc.duration <= sch.close; t += 30) {
+    if (overlaps(t, t + svc.duration, sch.lunchStart, sch.lunchEnd)) continue;
+    if (isToday && t <= nowMin) continue;
+    if (freeBarberAt(state.clientDate, t, svc.duration)) out.push(toTime(t));
+  }
+  return out;
+}
+
+/* ---------- render: cliente ---------- */
+const scissors = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.5 8.5 20 20M8.5 15.5 20 4"/></svg>';
+const clock = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+const people = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.3 2.9-5 6.5-5s6.5 1.7 6.5 5"/><path d="M16 5.2a3.5 3.5 0 0 1 0 5.9M18.5 15.4c1.8.7 3 2.2 3 4.6"/></svg>';
+
+function renderServices() {
+  const list = visibleServices();
+  $("serviceGrid").innerHTML = list.length ? list.map(s =>
+    '<button type="button" class="card' + (s.id === state.serviceId ? " sel" : "") + '" data-service="' + s.id + '">' +
+    scissors + "<h3>" + esc(s.name).toUpperCase() + "</h3>" +
+    '<span class="dur">' + clock + s.duration + " min</span>" +
+    '<div class="price">' + money(Number(s.price) || 0) + "</div></button>"
+  ).join("") : '<div class="empty-note" style="grid-column:1/-1">Nenhum serviço disponível no momento.</div>';
+  document.querySelectorAll("[data-service]").forEach(el =>
+    el.addEventListener("click", () => { state.serviceId = el.dataset.service; state.clientTime = null; renderClient(); }));
+}
+function renderBarberChoice() {
+  const any = '<button type="button" class="card barber-card' + (state.barberChoice === "any" ? " sel" : "") + '" data-barber="any">' +
+    '<span class="people">' + people + '</span><span class="who"><h3>QUALQUER UM</h3><span>primeiro livre</span></span></button>';
+  const list = activeBarbers().map(b =>
+    '<button type="button" class="card barber-card' + (state.barberChoice === b.id ? " sel" : "") + '" data-barber="' + b.id + '">' +
+    '<span class="avatar">' + esc((b.name || "?").trim().charAt(0).toUpperCase()) + '</span>' +
+    '<span class="who"><h3>' + esc(b.name).toUpperCase() + '</h3><span>só com ele</span></span></button>'
+  ).join("");
+  $("barberGrid").innerHTML = any + list;
+  document.querySelectorAll("[data-barber]").forEach(el =>
+    el.addEventListener("click", () => { state.barberChoice = el.dataset.barber; state.clientTime = null; renderClient(); }));
+}
+function dayButtons(selected, onPick) {
+  const todayKey = dateKey(new Date());
+  return next14().map(d => {
+    const k = dateKey(d), closed = d.getDay() === 0;
+    const label = k === todayKey ? "HOJE" : WEEK[d.getDay()];
+    return '<button type="button" class="day' + (k === selected ? " sel" : "") + (closed ? " closed" : "") +
+      '" data-day="' + k + '"' + (closed ? " disabled" : "") + "><small>" + label + "</small><b>" +
+      d.getDate() + "</b><span>" + (closed ? "fechado" : MONTHS[d.getMonth()]) + "</span></button>";
+  }).join("");
+}
+function renderClientDays() {
+  $("clientDays").innerHTML = dayButtons(state.clientDate);
+  document.querySelectorAll("#clientDays [data-day]").forEach(el =>
+    el.addEventListener("click", () => { state.clientDate = el.dataset.day; state.clientTime = null; renderClient(); }));
+}
+function renderTimes() {
+  const times = availableTimes();
+  if (state.clientTime && !times.includes(state.clientTime)) state.clientTime = null;
+  const svc = service();
+  $("timeHint").textContent = svc
+    ? "Horários livres pra " + svc.name.toLowerCase() + " (" + svc.duration + " min) em " + longDate(state.clientDate) + "."
+    : "";
+  $("timeGrid").innerHTML = times.map(t =>
+    '<button type="button" class="time' + (t === state.clientTime ? " sel" : "") + '" data-time="' + t + '">' + t + "</button>"
+  ).join("");
+  $("noTimes").style.display = times.length ? "none" : "block";
+  document.querySelectorAll("[data-time]").forEach(el =>
+    el.addEventListener("click", () => { state.clientTime = el.dataset.time; renderClient(); }));
+}
+function renderSummary() {
+  const svc = service();
+  if (!svc) { $("summary").innerHTML = "Nenhum serviço disponível no momento."; return; }
+  const who = state.barberChoice === "any" ? "primeiro barbeiro livre" : barberName(state.barberChoice);
+  $("summary").innerHTML =
+    "<b>" + esc(svc.name) + "</b> com <b>" + esc(who) + "</b><br>" +
+    longDate(state.clientDate) + (state.clientTime ? " às <b>" + state.clientTime + "</b>" : " — <b>escolhe um horário</b>") +
+    '<br><span class="total">' + money(Number(svc.price) || 0) + "</span>";
+}
+function renderClient() {
+  if (!visibleServices().find(s => s.id === state.serviceId)) state.serviceId = visibleServices()[0] ? visibleServices()[0].id : null;
+  if (state.barberChoice !== "any" && !activeBarbers().find(b => b.id === state.barberChoice)) state.barberChoice = "any";
+  renderServices(); renderBarberChoice(); renderClientDays(); renderTimes(); renderSummary();
+}
+
+function confirmBooking() {
+  const err = $("formError");
+  const name = $("clientName").value.trim();
+  const phone = $("clientPhone").value.trim();
+  const svc = service();
+  const fail = msg => { err.textContent = msg; err.style.display = "block"; };
+  err.style.display = "none";
+  if (!svc) return fail("Nenhum serviço disponível.");
+  if (!state.clientTime) return fail("Escolhe um horário livre primeiro.");
+  if (name.length < 2) return fail("Coloca seu nome pra gente te identificar.");
+  if (phone.replace(/\D/g, "").length < 10) return fail("Coloca um WhatsApp válido com DDD.");
+  const barber = freeBarberAt(state.clientDate, toMin(state.clientTime), svc.duration);
+  if (!barber) { state.clientTime = null; renderClient(); return fail("Esse horário acabou de ser ocupado. Escolhe outro."); }
+
+  const appt = {
+    id: uid(), date: state.clientDate, time: state.clientTime,
+    serviceId: svc.id, serviceName: svc.name, duration: svc.duration, price: Number(svc.price) || 0,
+    barberId: barber.id, clientName: name, clientPhone: phone, status: "confirmed"
+  };
+  db.appointments.push(appt); save();
+
+  const notice =
+    "🔔 Novo agendamento — " + db.shopName + "\n" +
+    "Cliente: " + name + "\n" +
+    "Serviço: " + svc.name + " (" + money(appt.price) + ")\n" +
+    "Barbeiro: " + barber.name + "\n" +
+    "Quando: " + longDate(appt.date) + " às " + appt.time + "\n" +
+    "WhatsApp do cliente: " + phone;
+  const digits = (db.whatsapp || "").replace(/\D/g, "");
+  const waBtn = digits.length >= 10
+    ? '<a class="btn-wa" target="_blank" rel="noopener" href="https://wa.me/' + (digits.startsWith("55") ? digits : "55" + digits) +
+      "?text=" + encodeURIComponent(notice) + '">Enviar aviso no WhatsApp da barbearia</a>'
+    : '<p style="color:var(--muted);font-size:.9rem">Pra ativar o botão de aviso, cadastra o WhatsApp da barbearia em “Ajustes da barbearia”.</p>';
+
+  $("bookingFlow").style.display = "none";
+  $("successBox").innerHTML =
+    '<div class="success"><h2>AGENDADO! ✂️</h2>' +
+    "<p><b style='color:var(--cream)'>" + esc(name) + "</b>, seu horário tá guardado: <b style='color:var(--cream)'>" +
+    esc(svc.name) + "</b> com <b style='color:var(--cream)'>" + esc(barber.name) + "</b>, " +
+    longDate(appt.date) + " às <b style='color:var(--cream)'>" + appt.time + "</b>. " +
+    "Ele já caiu organizado no painel do barbeiro — o WhatsApp é só o aviso:</p>" +
+    '<div class="wa-preview">' + esc(notice) + "</div>" + waBtn +
+    '<button class="btn-again" id="againBtn" type="button">Fazer outro agendamento</button>' +
+    '<button class="btn-again" id="seePanelBtn" type="button">Ver cair no painel do barbeiro</button></div>';
+  $("againBtn").addEventListener("click", () => {
+    $("successBox").innerHTML = ""; $("bookingFlow").style.display = "block";
+    state.clientTime = null; renderClient();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+  $("seePanelBtn").addEventListener("click", () => {
+    state.panelDate = appt.date; state.panelFilter = "all";
+    switchView("barber");
+  });
+  $("successBox").scrollIntoView({ behavior: "smooth" });
+}
+
+/* ---------- render: painel ---------- */
+function renderFilters() {
+  const all = '<button type="button" class="filter' + (state.panelFilter === "all" ? " active" : "") + '" data-filter="all">' +
+    '<span class="ic">' + people + "</span>Todos</button>";
+  const list = db.barbers.map(b =>
+    '<button type="button" class="filter' + (state.panelFilter === b.id ? " active" : "") + '" data-filter="' + b.id + '">' +
+    '<span class="avatar">' + esc((b.name || "?").trim().charAt(0).toUpperCase()) + "</span>" + esc(b.name) + "</button>"
+  ).join("");
+  $("panelFilters").innerHTML = all + list;
+  document.querySelectorAll("[data-filter]").forEach(el =>
+    el.addEventListener("click", () => { state.panelFilter = el.dataset.filter; renderPanel(); }));
+}
+function panelAppointments() {
+  return db.appointments
+    .filter(a => a.date === state.panelDate && a.status !== "cancelled")
+    .filter(a => state.panelFilter === "all" || a.barberId === state.panelFilter)
+    .sort((x, y) => x.time.localeCompare(y.time));
+}
+function renderPanel() {
+  renderFilters();
+  $("panelDateLabel").textContent = longDate(state.panelDate);
+  $("panelDays").innerHTML = dayButtons(state.panelDate);
+  document.querySelectorAll("#panelDays [data-day]").forEach(el =>
+    el.addEventListener("click", () => { state.panelDate = el.dataset.day; renderPanel(); renderBlocks(); }));
+
+  const list = panelAppointments();
+  $("statClients").textContent = list.length;
+  $("statMoney").textContent = money(list.reduce((sum, a) => sum + (Number(a.price) || 0), 0));
+  const now = new Date(), isToday = state.panelDate === dateKey(now);
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+  const next = list.find(a => a.status === "confirmed" && (!isToday || toMin(a.time) >= nowMin));
+  $("statNext").textContent = next ? next.time : "—";
+
+  if (!list.length) {
+    $("panelList").innerHTML =
+      '<div class="empty">' + scissors +
+      "<h3>Nenhum agendamento nesse dia ainda.</h3>" +
+      "<p>Agenda um horário na aba do cliente e volta aqui pra ver cair.</p></div>";
+  } else {
+    $("panelList").innerHTML = list.map(a => {
+      const digits = a.clientPhone.replace(/\D/g, "");
+      const wa = "https://wa.me/" + (digits.startsWith("55") ? digits : "55" + digits) +
+        "?text=" + encodeURIComponent("Oi, " + a.clientName + "! Aqui é da " + db.shopName +
+          ", confirmando seu horário de " + a.serviceName.toLowerCase() + " " + longDate(a.date) + " às " + a.time + ". Te esperamos!");
+      return '<div class="appt' + (a.status === "done" ? " done" : "") + '">' +
+        '<div class="top"><span class="hour">' + a.time + '</span>' +
+        (a.status === "done" ? '<span class="tag done-tag">Concluído</span>' : '<span class="tag">' + esc(barberName(a.barberId)) + "</span>") +
+        "</div><p><b>" + esc(a.clientName) + "</b> — " + esc(a.serviceName) + " com " + esc(barberName(a.barberId)) +
+        " · " + money(Number(a.price) || 0) + "<br>" + esc(a.clientPhone) + "</p>" +
+        '<div class="actions"><a class="wa" target="_blank" rel="noopener" href="' + wa + '">Chamar no WhatsApp</a>' +
+        (a.status === "confirmed"
+          ? '<button type="button" data-done="' + a.id + '">Concluir</button>' +
+            '<button type="button" class="cancel" data-cancel="' + a.id + '">Cancelar</button>'
+          : "") +
+        "</div></div>";
+    }).join("");
+    document.querySelectorAll("[data-done]").forEach(el =>
+      el.addEventListener("click", () => { setStatus(el.dataset.done, "done"); }));
+    document.querySelectorAll("[data-cancel]").forEach(el =>
+      el.addEventListener("click", () => { setStatus(el.dataset.cancel, "cancelled"); }));
+  }
+}
+function setStatus(id, status) {
+  const a = db.appointments.find(x => x.id === id);
+  if (a) { a.status = status; save(); renderPanel(); renderClient(); }
+}
+
+/* ---------- bloqueios ---------- */
+function renderBlocks() {
+  $("blockHint").textContent = "Bloqueia um horário de " + longDate(state.panelDate) +
+    " — ele some da tela do cliente na hora.";
+  const sch = schedule();
+  const times = [];
+  for (let t = sch.open; t < sch.close; t += 30) {
+    if (t >= sch.lunchStart && t < sch.lunchEnd) continue;
+    times.push(toTime(t));
+  }
+  $("blockTime").innerHTML = times.map(t => '<option value="' + t + '">' + t + "</option>").join("");
+  $("blockBarber").innerHTML = '<option value="all">Barbearia inteira (todos)</option>' +
+    activeBarbers().map(b => '<option value="' + b.id + '">Só ' + esc(b.name) + "</option>").join("");
+  const dayBlocks = db.blocks.filter(b => b.date === state.panelDate)
+    .sort((x, y) => x.time.localeCompare(y.time));
+  $("blockList").innerHTML = dayBlocks.length
+    ? dayBlocks.map(b =>
+        '<div class="block-item"><span><b>' + b.time + "</b> — " +
+        (b.barberId === "all" ? "barbearia inteira" : esc(barberName(b.barberId))) + "</span>" +
+        '<button type="button" data-unblock="' + b.id + '">Desbloquear</button></div>').join("")
+    : '<p style="color:var(--muted);margin-top:14px">Nenhum bloqueio nesse dia.</p>';
+  document.querySelectorAll("[data-unblock]").forEach(el =>
+    el.addEventListener("click", () => {
+      db.blocks = db.blocks.filter(b => b.id !== el.dataset.unblock);
+      save(); renderBlocks(); renderClient();
+    }));
+}
+
+/* ---------- ajustes ---------- */
+const trash = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>';
+function timeOptions(selected) {
+  let out = "";
+  for (let t = 0; t < 24 * 60; t += 30) {
+    const v = toTime(t);
+    out += '<option value="' + v + '"' + (v === selected ? " selected" : "") + ">" + v + "</option>";
+  }
+  return out;
+}
+function durationOptions(selected) {
+  const vals = [15, 30, 40, 45, 60, 75, 90, 120];
+  if (!vals.includes(Number(selected))) vals.push(Number(selected));
+  return vals.sort((a, b) => a - b).map(v =>
+    '<option value="' + v + '"' + (v === Number(selected) ? " selected" : "") + ">" + v + " min</option>").join("");
+}
+const priceText = v => (Number(v) || 0).toFixed(2).replace(".", ",");
+function parsePrice(v) {
+  const n = parseFloat(String(v).replace(/[^\d,.-]/g, "").replace(/\.(?=\d{3})/g, "").replace(",", "."));
+  return isNaN(n) ? null : n;
+}
+function settingsError(msg) {
+  const el = $("settingsError");
+  el.textContent = msg || "";
+  el.style.display = msg ? "block" : "none";
+}
+function renderSettings() {
+  $("setShopName").value = db.shopName;
+  $("setWhatsapp").value = db.whatsapp || "";
+  $("setOpen").innerHTML = timeOptions(db.hours.open);
+  $("setClose").innerHTML = timeOptions(db.hours.close);
+  $("setLunchStart").innerHTML = timeOptions(db.hours.lunchStart);
+  $("setLunchEnd").innerHTML = timeOptions(db.hours.lunchEnd);
+  settingsError("");
+
+  $("barberSettings").innerHTML = db.barbers.map(b =>
+    '<div class="settings-card" data-barber-card="' + b.id + '">' +
+    '<div class="barber-edit-head"><span class="avatar">' +
+    esc((b.name || "?").trim().charAt(0).toUpperCase()) + "</span>" +
+    '<div class="field"><label>Nome do barbeiro</label>' +
+    '<input type="text" data-barber-name="' + b.id + '" value="' + esc(b.name) + '"></div></div>' +
+    '<div class="settings-actions" style="margin-top:18px">' +
+    '<label class="check-line"><input class="check" type="checkbox" data-barber-active="' + b.id + '"' +
+    (b.active ? " checked" : "") + "> Atende clientes</label>" +
+    '<button class="btn-pill" type="button" data-barber-save="' + b.id + '">Salvar</button>' +
+    '<button class="btn-remove" type="button" data-barber-remove="' + b.id + '">' + trash + " Remover</button>" +
+    "</div></div>"
+  ).join("");
+
+  $("serviceSettings").innerHTML = db.services.map(s =>
+    '<div class="settings-card" data-svc-card="' + s.id + '">' +
+    '<div class="svc-grid">' +
+    '<div class="field"><label>Serviço</label><input type="text" data-svc-name="' + s.id + '" value="' + esc(s.name) + '"></div>' +
+    '<div class="field"><label>Preço (R$)</label><input type="text" inputmode="decimal" data-svc-price="' + s.id + '" value="' + priceText(s.price) + '"></div>' +
+    "</div>" +
+    '<div class="svc-grid">' +
+    '<div class="field"><label>Duração</label><select data-svc-dur="' + s.id + '">' + durationOptions(s.duration) + "</select></div>" +
+    '<label class="check-line" style="align-self:end;margin-bottom:16px"><input class="check" type="checkbox" data-svc-visible="' + s.id + '"' +
+    (s.visible !== false ? " checked" : "") + "> Aparece pro cliente</label>" +
+    "</div>" +
+    '<button class="btn-pill" type="button" data-svc-save="' + s.id + '">Salvar</button>' +
+    "</div>"
+  ).join("");
+
+  document.querySelectorAll("[data-barber-save]").forEach(el =>
+    el.addEventListener("click", () => {
+      const b = db.barbers.find(x => x.id === el.dataset.barberSave);
+      const name = document.querySelector('[data-barber-name="' + b.id + '"]').value.trim();
+      if (!name) return settingsError("Coloca o nome do barbeiro antes de salvar.");
+      b.name = name;
+      b.active = document.querySelector('[data-barber-active="' + b.id + '"]').checked;
+      save(); state.clientTime = null; renderAll();
+    }));
+  document.querySelectorAll("[data-barber-remove]").forEach(el =>
+    el.addEventListener("click", () => {
+      const b = db.barbers.find(x => x.id === el.dataset.barberRemove);
+      if (db.appointments.some(a => a.barberId === b.id && a.status === "confirmed")) {
+        return settingsError(b.name + " tem agendamento confirmado. Desmarca “Atende clientes” em vez de remover, pra não apagar o histórico.");
+      }
+      if (!confirm("Remover " + b.name + " da equipe?")) return;
+      db.barbers = db.barbers.filter(x => x.id !== b.id);
+      db.blocks = db.blocks.filter(bl => bl.barberId !== b.id);
+      if (state.panelFilter === b.id) state.panelFilter = "all";
+      if (state.barberChoice === b.id) state.barberChoice = "any";
+      save(); state.clientTime = null; renderAll();
+    }));
+  document.querySelectorAll("[data-svc-save]").forEach(el =>
+    el.addEventListener("click", () => {
+      const s = db.services.find(x => x.id === el.dataset.svcSave);
+      const name = document.querySelector('[data-svc-name="' + s.id + '"]').value.trim();
+      const price = parsePrice(document.querySelector('[data-svc-price="' + s.id + '"]').value);
+      if (!name) return settingsError("Coloca o nome do serviço antes de salvar.");
+      if (price === null || price < 0) return settingsError("Confere o preço de " + name + " antes de salvar.");
+      s.name = name;
+      s.price = price;
+      s.duration = parseInt(document.querySelector('[data-svc-dur="' + s.id + '"]').value, 10);
+      s.visible = document.querySelector('[data-svc-visible="' + s.id + '"]').checked;
+      save(); state.clientTime = null; renderAll();
+    }));
+}
+
+/* ---------- navegação e eventos ---------- */
+function switchView(which) {
+  $("tabClient").classList.toggle("active", which === "client");
+  $("tabBarber").classList.toggle("active", which === "barber");
+  $("viewClient").classList.toggle("active", which === "client");
+  $("viewBarber").classList.toggle("active", which === "barber");
+  if (which === "barber") { renderPanel(); renderBlocks(); }
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+function renderAll() {
+  $("shopNameTitle").textContent = (db.shopName || "Tesoura de Ouro").toUpperCase();
+  document.title = db.shopName + " — Agenda da Barbearia (demonstração)";
+  renderClient(); renderPanel(); renderBlocks(); renderSettings();
+}
+
+$("tabClient").addEventListener("click", () => switchView("client"));
+$("tabBarber").addEventListener("click", () => switchView("barber"));
+$("confirmBtn").addEventListener("click", confirmBooking);
+$("toggleBlock").addEventListener("click", () => { $("blockSheet").classList.toggle("open"); renderBlocks(); });
+$("toggleSettings").addEventListener("click", () => { $("settingsSheet").classList.toggle("open"); renderSettings(); });
+$("addBlockBtn").addEventListener("click", () => {
+  db.blocks.push({ id: uid(), date: state.panelDate, time: $("blockTime").value, barberId: $("blockBarber").value });
+  save(); renderBlocks(); renderClient();
+});
+$("saveSettingsBtn").addEventListener("click", () => {
+  const name = $("setShopName").value.trim();
+  const hours = {
+    open: $("setOpen").value, close: $("setClose").value,
+    lunchStart: $("setLunchStart").value, lunchEnd: $("setLunchEnd").value
+  };
+  if (!name) return settingsError("Coloca o nome da barbearia antes de salvar.");
+  if (toMin(hours.open) >= toMin(hours.close))
+    return settingsError("O horário de fechar precisa ser depois do de abrir.");
+  if (toMin(hours.lunchStart) >= toMin(hours.lunchEnd))
+    return settingsError("O fim do almoço precisa ser depois do começo.");
+  if (toMin(hours.lunchStart) < toMin(hours.open) || toMin(hours.lunchEnd) > toMin(hours.close))
+    return settingsError("O almoço precisa ficar dentro do horário de funcionamento.");
+  db.shopName = name;
+  db.whatsapp = $("setWhatsapp").value.trim();
+  db.hours = hours;
+  save(); state.clientTime = null; renderAll();
+  const btn = $("saveSettingsBtn");
+  btn.textContent = "Ajustes salvos ✓"; btn.classList.add("saved");
+  setTimeout(() => { btn.textContent = "Salvar ajustes"; btn.classList.remove("saved"); }, 1800);
+});
+$("addServiceBtn").addEventListener("click", () => {
+  const name = $("newServiceName").value.trim();
+  const price = parsePrice($("newServicePrice").value);
+  if (!name) return settingsError("Coloca o nome do novo serviço antes de adicionar.");
+  if (price === null || price < 0) return settingsError("Coloca o preço do novo serviço antes de adicionar.");
+  db.services.push({
+    id: uid(), name, price,
+    duration: parseInt($("newServiceDuration").value, 10),
+    visible: $("newServiceVisible").checked
+  });
+  save(); renderAll();
+});
+$("addBarberBtn").addEventListener("click", () => {
+  const name = $("newBarberName").value.trim();
+  if (!name) return settingsError("Coloca o nome do barbeiro antes de adicionar.");
+  db.barbers.push({ id: uid(), name, active: $("newBarberActive").checked });
+  save(); renderAll();
+});
+$("clearDemoBtn").addEventListener("click", () => {
+  if (!confirm("Limpar todos os agendamentos, bloqueios e ajustes desta demonstração?")) return;
+  db = defaults(); save();
+  state.serviceId = visibleServices()[0] ? visibleServices()[0].id : null; state.barberChoice = "any";
+  state.clientTime = null; state.panelFilter = "all";
+  state.panelDate = dateKey(new Date());
+  $("successBox").innerHTML = ""; $("bookingFlow").style.display = "block";
+  $("clientName").value = ""; $("clientPhone").value = "";
+  renderAll();
+});
+
+renderAll();
+</script>
+</body>
+</html>
